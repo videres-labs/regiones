@@ -77,10 +77,14 @@ endorsed by ESMA or GLEIF, and it is no tax advice.
 Served at `https://portfoliai-labs.github.io/regiones/v1/issuers/`:
 
 - `manifest.json`: the format, the day it was made, the sources and their terms, the licence,
-  what was changed, the types, the counts and every prefix's file with its SHA-256 and count.
+  what was changed, the types, the counts (by type, and `with_country`) and every prefix's file
+  with its SHA-256 and count.
 - `isins/<prefix>.json`, by the ISIN's first two characters (`IT`, `XS`, `EU`): its ISINs by
-  their issuer's type (`sovereign`, `sub_sovereign`, `supranational`), sorted. The prefix only
-  shards the files: it says nothing of who issued a bond.
+  their issuer's type (`sovereign`, `sub_sovereign`, `supranational`), sorted; and (format 2)
+  `countries`, a state's or a region's ISINs by its state's ISO 3166 alpha-2 code (its LEI's
+  legal address, GLEIF's), codes and ISINs sorted. An international body's bond has no country
+  (its seat is no state whose debt it is). The prefix only shards the files: it says nothing of
+  who issued a bond, nor of its state (a Peruvian bond may be under `US`).
 
 How it is made: GLEIF's entities filed as a government's (`RESIDENT_GOVERNMENT_ENTITY`: a
 `STATE_GOVERNMENT` or `LOCAL_GOVERNMENT` sub-category is a region's or local authority's, any
@@ -88,11 +92,12 @@ other a state's) or an international organisation's, plus the EU, the EFSF and t
 files them as companies); then every debt instrument (CFI code `D`) FIRDS files under their
 LEIs, live or matured. An ISIN that isn't listed is not known to be a public issuer's: a
 company's, or one FIRDS doesn't know (a bond traded on no EU venue, or issued after the day the
-dataset was made). Whether a state is on Italy's white list is not checked here. The rule is
-mercurius' (`python -m mercurius.issuers_dataset`), the same its server applies.
+dataset was made). Whether a state is on Italy's white list is not checked here: its country
+lets a reader check it. The rule is mercurius' (`python -m mercurius.issuers_dataset`), the same
+its server applies.
 
-Reading it: fetch the manifest, refuse a `format` other than 1, fetch the prefixes of the ISINs
-you hold, and fetch one again only when its `sha256` changes.
+Reading it: fetch the manifest, refuse a `format` other than 2 (format 1 had no `countries`),
+fetch the prefixes of the ISINs you hold, and fetch one again only when its `sha256` changes.
 
 Publishing (maintainers), from the public registers, no key needed:
 

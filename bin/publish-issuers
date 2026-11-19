@@ -24,24 +24,40 @@ rm -rf "$site/v1/issuers"
 echo "Exporting from the public registers with mercurius..."
 make -C "$mercurius" --no-print-directory issuers-dataset out="$site/v1/issuers"
 
-# Nothing but JSON, each prefix's file nothing but ISINs, and not a fraction of what it was (a
-# register that answered half would drop the bonds of whole states).
+# Nothing but JSON, each prefix's file nothing but ISINs, each state's ISO alpha-2 code naming
+# only the file's states' and regions' bonds (format 2: none for an international body's, an
+# ISIN in no list has none), and not a fraction of what it was (a register that answered half
+# would drop the bonds of whole states).
 only_json "$site/v1/issuers"
 made_on="$(python3 -I - "$site/v1/issuers" <<'PY'
 import json, re, sys
 from pathlib import Path
 root = Path(sys.argv[1])
 manifest = json.loads((root / "manifest.json").read_text())
-assert manifest["format"] == 1, "a format this script doesn't know"
+assert manifest["format"] == 2, "a format this script doesn't know"
 isin = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
-total = 0
+country = re.compile(r"^[A-Z]{2}$")
+total = with_country = 0
 for prefix, entry in manifest["files"].items():
     data = json.loads((root / entry["path"]).read_text())
+    assert data["format"] == 2, f"{entry['path']}: another format"
+    states = set()
     for kind, isins in data["issuers"].items():
         assert kind in manifest["types"], f"{entry['path']}: an unknown type {kind}"
         assert all(isin.match(i) and i.startswith(prefix) for i in isins), f"{entry['path']}: not an ISIN of {prefix}"
         total += len(isins)
+        if kind in ("sovereign", "sub_sovereign"):
+            states.update(isins)
+    seen = set()
+    for code, isins in data["countries"].items():
+        assert country.match(code), f"{entry['path']}: {code!r} isn't an ISO alpha-2 code"
+        assert all(i in states for i in isins), f"{entry['path']}: {code} names a bond that isn't a state's or a region's"
+        assert seen.isdisjoint(isins), f"{entry['path']}: an ISIN under two countries"
+        seen.update(isins)
+    with_country += len(seen)
 assert total >= 10000, f"only {total} ISINs: a register answered in part?"
+assert with_country == manifest["counts"]["with_country"], "the countries don't add up to the manifest's"
+print(f"{total} ISINs, {with_country} with their state", file=sys.stderr)
 print(manifest["made_on"])
 PY
 )" || { echo "Refused: the export doesn't check out" >&2; exit 1; }

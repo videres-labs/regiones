@@ -2,7 +2,7 @@
 # Publishes the OMI dataset: exports it from praedium's database (DATABASE__URL, as praedium
 # reads it), checks it, replaces the `site` branch with it (one commit, no history: GitHub Pages
 # serves it at /regiones/v1/), the other datasets kept as published (the issuers', v1/issuers/:
-# bin/publish-issuers), and attaches it to a release named after its latest semester.
+# bin/publish-issuers; ISTAT's municipalities, v1/istat/: bin/publish-municipalities), and attaches it to a release named after its latest semester.
 #
 #   DATABASE__URL=postgresql+asyncpg://... bin/publish <praedium checkout> [--dry-run]
 #
@@ -30,10 +30,10 @@ fi
 
 latest="$(python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); s=max(m["semesters"]); print(f"{s//10}-{s%10}")' "$site/v1/manifest.json")"
 tag="omi-$latest"
-# The release's archive is the OMI's alone; the site keeps the issuers' dataset as published.
+# The release's archive is the OMI's alone; the site keeps the other datasets as published.
 cp "$here/LICENSE-DATA" "$site/LICENSE"
 tar -czf "$work/regiones-$tag.tar.gz" -C "$site" v1 LICENSE
-keep_published "$here" "$site" "$dry_run" v1/issuers
+keep_published "$here" "$site" "$dry_run" v1/issuers v1/istat
 
 if [ "$dry_run" = "--dry-run" ]; then
   echo "Dry run: $site ($tag), archive $work/regiones-$tag.tar.gz"; exit 0

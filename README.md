@@ -1,12 +1,14 @@
 # regiones
 
 Public data republished in small files so an app can fetch only what it needs. Named after the
-*regiones* Augustus divided Rome into. Two datasets:
+*regiones* Augustus divided Rome into. Three datasets:
 
 - **OMI** (`v1/manifest.json`, below): Italy's real estate market data by zone, as the Agenzia
   delle Entrate's Osservatorio del Mercato Immobiliare publishes it, one file per municipality.
 - **Issuers** (`v1/issuers/manifest.json`, [below](#issuers)): the bonds of states, regions and
   local authorities, and international bodies, by ISIN, from ESMA's FIRDS and GLEIF.
+- **ISTAT's municipalities** (`v1/istat/manifest.json`, [below](#istats-municipalities)): Italy's
+  municipalities by cadastral code, their names, provinces and regions as ISTAT lists them.
 
 **Source: «Agenzia delle Entrate – OMI».** The OMI's data is licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
@@ -106,8 +108,50 @@ bin/publish-issuers ../mercurius [--dry-run]
 ```
 
 It exports with mercurius, checks every file holds only ISINs of its prefix and that the
-export isn't a fraction of what it should be, and replaces the `site` branch keeping the OMI's
-dataset as published (`bin/publish`, likewise, keeps the issuers'). No release is attached.
+export isn't a fraction of what it should be, and replaces the `site` branch keeping the other
+datasets as published (`bin/publish`, likewise, keeps the issuers'). No release is attached.
+
+## ISTAT's municipalities
+
+Italy's municipalities in force by their codice catastale (Belfiore code, as the OMI's files are
+named): each one's name in Italian, its province's abbreviation and its region, as ISTAT lists
+them: what fiscus searches and answers on the server, so the app's local mode names a
+municipality exactly as the server does (the OMI's own names are abbreviated, without accents, of
+older provinces).
+
+**Source: «ISTAT».** [Codici dei comuni, delle province e delle
+regioni](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/);
+ISTAT's contents are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+([ISTAT's legal notes](https://www.istat.it/note-legali/)); so is this dataset
+([LICENSE-DATA](LICENSE-DATA)): cite it as «ISTAT». It is not published nor endorsed by ISTAT.
+What was changed: only the code, the Italian name (*Denominazione in italiano*), the province
+(*Sigla automobilistica*) and the region of each municipality, sorted by code, each region's name
+written once.
+
+Served at `https://portfoliai-labs.github.io/regiones/v1/istat/`:
+
+- `manifest.json`: the format, the day it was made, the source and its terms, the attribution,
+  the licence, what was changed, the count and the file (`path`, `sha256`, `count`, `size`).
+- `municipalities.json`: `columns` (`code`, `name`, `province`, `region_code`), `regions` (each
+  region's name by ISTAT's code) and `municipalities`, one row per municipality in the columns'
+  order, sorted by code. Some 7,900 rows, 260 KB (80 KB compressed).
+
+Reading it: fetch the manifest, refuse a `format` other than 1, fetch the file and keep it with
+its `sha256`, fetch it again only when that changes. A code the OMI has and ISTAT doesn't is a
+municipality merged into another since (Albaredo Arnaboldi, `A134`, into Campospinoso Albaredo):
+the OMI's files keep its older semesters.
+
+Publishing (maintainers), from ISTAT's list, no key needed:
+
+```sh
+bin/publish-municipalities ../fiscus [--dry-run]
+```
+
+It exports with fiscus (`python -m fiscus.municipalities_dataset`, the adapter fiscus loads the
+list with), checks the file is the manifest's, every code a cadastral one listed once and that
+the list isn't a fraction of Italy's, and replaces the `site` branch keeping the other datasets
+as published (`bin/publish` and `bin/publish-issuers` keep this one likewise). No release is
+attached.
 
 ## Licences
 

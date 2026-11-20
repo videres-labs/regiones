@@ -2,7 +2,7 @@
 # Publishes the issuers' dataset (the bonds of states, regions and local authorities, and
 # international bodies, by ISIN; sources ESMA FIRDS and GLEIF): exports it with mercurius from
 # the public registers (no database, no key), checks it, and replaces the `site` branch with it
-# under v1/issuers/, the OMI's dataset kept as published (one commit, no history).
+# under v1/issuers/, the other datasets kept as published (one commit, no history).
 #
 #   bin/publish-issuers <mercurius checkout> [--dry-run]
 #
@@ -67,6 +67,6 @@ if [ "$dry_run" = "--dry-run" ]; then
 fi
 
 echo "Publishing the issuers' dataset of $made_on to the site branch..."
-push_site "$here" "$site" "Issuers' dataset of $made_on; OMI dataset as published"
+push_site "$here" "$site" "Issuers' dataset of $made_on; the other datasets as published"
 rm -rf "$work"
 echo "Published the issuers' dataset of $made_on."

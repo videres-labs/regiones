@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Publishes ISTAT's municipalities (their names, provinces and regions by cadastral code, as
+# fiscus reads and answers them; source ISTAT, CC BY 4.0): exports them with fiscus from ISTAT's
+# list (no database, no key), checks them, and replaces the `site` branch with them under
+# v1/istat/, the other datasets kept as published (one commit, no history).
+#
+#   bin/publish-municipalities <fiscus checkout> [--dry-run]
+#
+# --dry-run exports and checks only, leaving the export's directory to look at.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=bin/site.sh
+. "$here/bin/site.sh"
+fiscus="${1:?the fiscus checkout to export with}"
+dry_run="${2:-}"
+work="$(mktemp -d)"
+site="$work/site"
+mkdir -p "$site"
+
+keep_published "$here" "$site" "$dry_run" v1
+rm -rf "$site/v1/istat"
+
+echo "Exporting ISTAT's list with fiscus..."
+make -C "$fiscus" --no-print-directory municipalities-dataset out="$site/v1/istat"
+
+# Nothing but JSON, the file the manifest's hash, every code a cadastral one (a letter and three
+# digits) listed once, every province two letters, every region named, and not a fraction of
+# Italy's municipalities (some 7,900; a download cut short would drop whole regions).
+only_json "$site/v1/istat"
+made_on="$(python3 -I - "$site/v1/istat" <<'PY'
+import hashlib, json, re, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+manifest = json.loads((root / "manifest.json").read_text())
+assert manifest["format"] == 1, "a format this script doesn't know"
+assert manifest["attribution"] == "ISTAT", "the attribution isn't ISTAT's"
+entry = manifest["file"]
+content = (root / entry["path"]).read_bytes()
+assert hashlib.sha256(content).hexdigest() == entry["sha256"], "the file isn't the manifest's"
+data = json.loads(content)
+assert data["format"] == 1, "the file is another format"
+assert data["columns"] == ["code", "name", "province", "region_code"], "other columns"
+code, province = re.compile(r"^[A-Z][0-9]{3}$"), re.compile(r"^[A-Z]{2}$")
+rows = data["municipalities"]
+codes = [row[0] for row in rows]
+assert all(code.match(c) for c in codes), "not a cadastral code"
+assert codes == sorted(set(codes)), "codes repeated or out of order"
+assert all(row[1].strip() and province.match(row[2]) and row[3] in data["regions"] for row in rows), "a row without its name, province or region"
+assert len(rows) == entry["count"] == manifest["count"], "the counts don't add up"
+assert len(rows) >= 7800, f"only {len(rows)} municipalities: the list was read in part?"
+print(f"{len(rows)} municipalities, {len(data['regions'])} regions, {len(content)} bytes", file=sys.stderr)
+print(manifest["made_on"])
+PY
+)" || { echo "Refused: the export doesn't check out" >&2; exit 1; }
+
+if [ "$dry_run" = "--dry-run" ]; then
+  echo "Dry run: $site/v1/istat (made on $made_on)"; exit 0
+fi
+
+echo "Publishing ISTAT's municipalities of $made_on to the site branch..."
+push_site "$here" "$site" "ISTAT's municipalities of $made_on; the other datasets as published"
+rm -rf "$work"
+echo "Published ISTAT's municipalities of $made_on."

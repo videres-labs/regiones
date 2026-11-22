@@ -1,4 +1,4 @@
-# Shared by bin/publish, bin/publish-issuers and bin/publish-municipalities (sourced, not run): the `site` branch holds every
+# Shared by bin/publish, bin/publish-issuers, bin/publish-municipalities and bin/publish-foi (sourced, not run): the `site` branch holds every
 # dataset, so each publish replaces only its own folder and keeps the others as they are.
 
 # Copies the published `site` branch's <path> (v1/issuers, v1/municipalities...) into <dir>/<path>.

@@ -2,7 +2,8 @@
 # Publishes the OMI dataset: exports it from praedium's database (DATABASE__URL, as praedium
 # reads it), checks it, replaces the `site` branch with it (one commit, no history: GitHub Pages
 # serves it at /regiones/v1/), the other datasets kept as published (the issuers', v1/issuers/:
-# bin/publish-issuers; ISTAT's municipalities, v1/istat/: bin/publish-municipalities), and attaches it to a release named after its latest semester.
+# bin/publish-issuers; ISTAT's municipalities, v1/istat/: bin/publish-municipalities; ISTAT's FOI index,
+# v1/istat/foi/: bin/publish-foi), and attaches it to a release named after its latest semester.
 #
 #   DATABASE__URL=postgresql+asyncpg://... bin/publish <praedium checkout> [--dry-run]
 #

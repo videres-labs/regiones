@@ -1,7 +1,7 @@
 # regiones
 
 Public data republished in small files so an app can fetch only what it needs. Named after the
-*regiones* Augustus divided Rome into. Three datasets:
+*regiones* Augustus divided Rome into. Four datasets:
 
 - **OMI** (`v1/manifest.json`, below): Italy's real estate market data by zone, as the Agenzia
   delle Entrate's Osservatorio del Mercato Immobiliare publishes it, one file per municipality.
@@ -9,6 +9,8 @@ Public data republished in small files so an app can fetch only what it needs. N
   local authorities, and international bodies, by ISIN, from ESMA's FIRDS and GLEIF.
 - **ISTAT's municipalities** (`v1/istat/manifest.json`, [below](#istats-municipalities)): Italy's
   municipalities by cadastral code, their names, provinces and regions as ISTAT lists them.
+- **ISTAT's FOI** (`v1/istat/foi/manifest.json`, [below](#istats-foi)): Italy's consumer price
+  index for blue- and white-collar households without tobacco, month by month from 1996.
 
 **Source: «Agenzia delle Entrate – OMI».** The OMI's data is licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
@@ -150,8 +152,49 @@ bin/publish-municipalities ../fiscus [--dry-run]
 It exports with fiscus (`python -m fiscus.municipalities_dataset`, the adapter fiscus loads the
 list with), checks the file is the manifest's, every code a cadastral one listed once and that
 the list isn't a fraction of Italy's, and replaces the `site` branch keeping the other datasets
-as published (`bin/publish` and `bin/publish-issuers` keep this one likewise). No release is
-attached.
+as published (`bin/publish`, `bin/publish-issuers` and `bin/publish-foi` keep this one likewise;
+it keeps `v1/istat/foi/`). No release is attached.
+
+## ISTAT's FOI
+
+Italy's FOI index (*prezzi al consumo per le famiglie di operai e impiegati*), national, general,
+without tobacco: the index Italian law names to revalue a purchase price (TUIR art. 68). Every
+month ISTAT publishes from January 1996, each in the base it was published in (1995, 2010, 2015,
+2025 = 100), exactly as fiscus stores it and computes a sale's revaluation from, so the app's
+local mode revalues with the same months as the server. The months before 1996 and how the bases
+are linked are fiscus-lib's (its `lib/tables/it/foi.json`), not here.
+
+**Source: «ISTAT».** [I.Stat](https://esploradati.istat.it/databrowser/), the SDMX flow
+`DCSP_FOI1B2025`; ISTAT's contents are licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+([ISTAT's legal notes](https://www.istat.it/note-legali/)); so is this dataset
+([LICENSE-DATA](LICENSE-DATA)): cite it as «ISTAT». It is not published nor endorsed by ISTAT.
+What was changed: only the national monthly general index without tobacco, each month with its
+base, sorted by month, values without trailing zeros.
+
+Served at `https://portfoliai-labs.github.io/regiones/v1/istat/foi/`, its own manifest (the
+municipalities' `v1/istat/manifest.json` is unchanged):
+
+- `manifest.json`: the format, the day it was made, the source and its terms, the attribution,
+  the licence, what was changed, the count, the `first` and `latest` month and the file (`path`,
+  `sha256`, `count`, `size`).
+- `foi.json`: `columns` (`month`, `base_year`, `value`) and `months`, one row per month in the
+  columns' order, sorted: `["2026-10", 2025, "105.4"]`, the value as decimal text. Some 370 rows,
+  9 KB.
+
+Reading it: fetch the manifest, refuse a `format` other than 1, fetch the file and keep it with
+its `sha256`, fetch it again only when that changes (ISTAT publishes a month mid-next month).
+
+Publishing (maintainers), from ISTAT's SDMX service, no key needed:
+
+```sh
+bin/publish-foi ../fiscus [--dry-run]
+```
+
+It exports with fiscus (`python -m fiscus.foi_dataset`, the adapter fiscus loads the index with),
+checks the file is the manifest's, every month from 1996 present once and in order, each in a
+known base, and that the series isn't cut short, and replaces the `site` branch keeping the other
+datasets as published (the other scripts keep this one likewise). No release is attached.
 
 ## Licences
 

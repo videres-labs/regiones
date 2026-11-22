@@ -19,7 +19,8 @@ site="$work/site"
 mkdir -p "$site"
 
 keep_published "$here" "$site" "$dry_run" v1
-rm -rf "$site/v1/istat"
+# Its own files only: v1/istat/foi/ is bin/publish-foi's.
+rm -f "$site/v1/istat/manifest.json" "$site/v1/istat/municipalities.json"
 
 echo "Exporting ISTAT's list with fiscus..."
 make -C "$fiscus" --no-print-directory municipalities-dataset out="$site/v1/istat"

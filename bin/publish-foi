@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Publishes ISTAT's FOI index (national, without tobacco, every month from 1996 in the base it was
+# published in, as fiscus stores it and computes a sale's revaluation from; source ISTAT, CC BY
+# 4.0): exports it with fiscus from ISTAT's SDMX service (no database, no key), checks it, and
+# replaces the `site` branch with it under v1/istat/foi/, the other datasets kept as published
+# (one commit, no history).
+#
+#   bin/publish-foi <fiscus checkout> [--dry-run]
+#
+# --dry-run exports and checks only, leaving the export's directory to look at.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=bin/site.sh
+. "$here/bin/site.sh"
+fiscus="${1:?the fiscus checkout to export with}"
+dry_run="${2:-}"
+work="$(mktemp -d)"
+site="$work/site"
+mkdir -p "$site"
+
+keep_published "$here" "$site" "$dry_run" v1
+rm -rf "$site/v1/istat/foi"
+
+echo "Exporting ISTAT's FOI index with fiscus..."
+make -C "$fiscus" --no-print-directory foi-dataset out="$site/v1/istat/foi"
+
+# Nothing but JSON, the file the manifest's hash, every month once and in order with none missing
+# from January 1996, each in a base fiscus knows and not one after its month, every value a
+# positive decimal, and not a fraction of the series (360 months to December 2025: a download cut
+# short would drop the latest).
+only_json "$site/v1/istat/foi"
+made_on="$(python3 -I - "$site/v1/istat/foi" <<'PY'
+import hashlib, json, re, sys
+from decimal import Decimal
+from pathlib import Path
+root = Path(sys.argv[1])
+manifest = json.loads((root / "manifest.json").read_text())
+assert manifest["format"] == 1, "a format this script doesn't know"
+assert manifest["attribution"] == "ISTAT", "the attribution isn't ISTAT's"
+assert manifest["licence"]["name"] == "CC BY 4.0", "another licence"
+entry = manifest["file"]
+content = (root / entry["path"]).read_bytes()
+assert hashlib.sha256(content).hexdigest() == entry["sha256"], "the file isn't the manifest's"
+data = json.loads(content)
+assert data["format"] == 1, "the file is another format"
+assert data["columns"] == ["month", "base_year", "value"], "other columns"
+rows = data["months"]
+month, value = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$"), re.compile(r"^[0-9]+(\.[0-9]+)?$")
+assert all(month.match(r[0]) for r in rows), "not a month"
+expected = [f"{1996 + i // 12}-{i % 12 + 1:02d}" for i in range(len(rows))]
+assert [r[0] for r in rows] == expected, "months missing, repeated or out of order from 1996-01"
+assert all(r[1] in (1995, 2010, 2015, 2025) and r[1] < int(r[0][:4]) for r in rows), "a base fiscus doesn't know, or after its month"
+assert all(value.match(r[2]) and Decimal(r[2]) > 0 for r in rows), "a value that isn't a positive decimal"
+assert len(rows) == entry["count"] == manifest["count"], "the counts don't add up"
+assert (manifest["first"], manifest["latest"]) == (rows[0][0], rows[-1][0]), "the manifest's months aren't the file's"
+assert len(rows) >= 360, f"only {len(rows)} months: the series was read in part?"
+print(f"{len(rows)} months, {rows[0][0]} to {rows[-1][0]}, bases {sorted({r[1] for r in rows})}, {len(content)} bytes", file=sys.stderr)
+print(manifest["made_on"])
+PY
+)" || { echo "Refused: the export doesn't check out" >&2; exit 1; }
+
+if [ "$dry_run" = "--dry-run" ]; then
+  echo "Dry run: $site/v1/istat/foi (made on $made_on)"; exit 0
+fi
+
+echo "Publishing ISTAT's FOI index of $made_on to the site branch..."
+push_site "$here" "$site" "ISTAT's FOI index of $made_on; the other datasets as published"
+rm -rf "$work"
+echo "Published ISTAT's FOI index of $made_on."

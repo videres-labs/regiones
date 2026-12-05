@@ -43,12 +43,12 @@ fi
 echo "Publishing $tag to the site branch..."
 push_site "$here" "$site" "OMI dataset, latest semester $latest"
 
-if gh release view "$tag" --repo portfoliai-labs/regiones >/dev/null 2>&1; then
-  gh release upload "$tag" "$work/regiones-$tag.tar.gz" --clobber --repo portfoliai-labs/regiones
+if gh release view "$tag" --repo videres-labs/regiones >/dev/null 2>&1; then
+  gh release upload "$tag" "$work/regiones-$tag.tar.gz" --clobber --repo videres-labs/regiones
 else
-  gh release create "$tag" "$work/regiones-$tag.tar.gz" --repo portfoliai-labs/regiones --target main \
+  gh release create "$tag" "$work/regiones-$tag.tar.gz" --repo videres-labs/regiones --target main \
     --title "OMI dataset, $latest" \
-    --notes "Source: «Agenzia delle Entrate – OMI», CC BY 4.0. The whole dataset up to semester $latest; served at https://portfoliai-labs.github.io/regiones/v1/manifest.json."
+    --notes "Source: «Agenzia delle Entrate – OMI», CC BY 4.0. The whole dataset up to semester $latest; served at https://videres-labs.github.io/regiones/v1/manifest.json."
 fi
 rm -rf "$work"
 echo "Published $tag."

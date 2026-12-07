@@ -198,4 +198,4 @@ datasets as published (the other scripts keep this one likewise). No release is 
 
 ## Licences
 
-The scripts are under the [Apache License 2.0](LICENSE).
+The scripts are under the [GNU Affero General Public License v3.0 only](LICENSE).

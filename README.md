@@ -21,7 +21,7 @@ and a building type, not an appraisal of any property.
 
 ## OMI: what it holds
 
-Served at `https://portfoliai-labs.github.io/regiones/v1/`:
+Served at `https://videres-labs.github.io/regiones/v1/`:
 
 - `manifest.json`: the source, the licence, what was changed, each row's columns, the semesters
   and years held, the building types' names, and every municipality's file with its SHA-256 and
@@ -48,7 +48,7 @@ integers `[x0, y0, dx1, dy1, ...]`: longitude and latitude in millionths of a de
 after the first as its difference from the one before.
 
 Each release also attaches the whole dataset as a `.tar.gz`
-([Releases](https://github.com/portfoliai-labs/regiones/releases)), the older semesters' too.
+([Releases](https://github.com/videres-labs/regiones/releases)), the older semesters' too.
 
 ## OMI: publishing (maintainers)
 
@@ -78,7 +78,7 @@ LEI data ([CC0 1.0](https://www.gleif.org/en/meta/lei-data-terms-of-use)). This 
 4.0 ([LICENSE-DATA](LICENSE-DATA)): cite it as «ESMA FIRDS; GLEIF». It is not published nor
 endorsed by ESMA or GLEIF, and it is no tax advice.
 
-Served at `https://portfoliai-labs.github.io/regiones/v1/issuers/`:
+Served at `https://videres-labs.github.io/regiones/v1/issuers/`:
 
 - `manifest.json`: the format, the day it was made, the sources and their terms, the licence,
   what was changed, the types, the counts (by type, and `with_country`) and every prefix's file
@@ -130,7 +130,7 @@ What was changed: only the code, the Italian name (*Denominazione in italiano*),
 (*Sigla automobilistica*) and the region of each municipality, sorted by code, each region's name
 written once.
 
-Served at `https://portfoliai-labs.github.io/regiones/v1/istat/`:
+Served at `https://videres-labs.github.io/regiones/v1/istat/`:
 
 - `manifest.json`: the format, the day it was made, the source and its terms, the attribution,
   the licence, what was changed, the count and the file (`path`, `sha256`, `count`, `size`).
@@ -172,7 +172,7 @@ are linked are fiscus-lib's (its `lib/tables/it/foi.json`), not here.
 What was changed: only the national monthly general index without tobacco, each month with its
 base, sorted by month, values without trailing zeros.
 
-Served at `https://portfoliai-labs.github.io/regiones/v1/istat/foi/`, its own manifest (the
+Served at `https://videres-labs.github.io/regiones/v1/istat/foi/`, its own manifest (the
 municipalities' `v1/istat/manifest.json` is unchanged):
 
 - `manifest.json`: the format, the day it was made, the source and its terms, the attribution,
